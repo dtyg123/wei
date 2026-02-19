@@ -1,0 +1,16 @@
+{
+  "calendar": {
+    "title": "Calendar",
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "today": "Today",
+    "add_event": "Add Event",
+    "select_date_first": "Please select a date first",
+    "event_feature_coming_soon": "Event feature coming soon"
+  }
+}

@@ -1,0 +1,728 @@
+<template>
+  <div class="time-adjust-container">
+    <!-- 顶部导航栏 -->
+    <div class="header-bar">
+      <div class="back-button" onclick="back">
+        <text class="back-arrow">←</text>
+      </div>
+      <text class="time-adjust-title">时间调整</text>
+      <div class="placeholder"></div>
+    </div>
+
+    <!-- 时间显示区域 -->
+    <div class="display-area">
+      <text class="date-text">{{ dateStr }}</text>
+      <text class="time-text">{{ timeStr }}</text>
+    </div>
+
+    <swiper
+      class="picker-swiper"
+      index="{{ currentIndex }}"
+      enableswipe="true"
+      indicator="false"
+      onchange="onPageChange"
+    >
+      <!-- 年份选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">年份</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ years }}"
+              selected="{{ yearIndex }}"
+              onchange="onYearChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 月份选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">月份</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ months }}"
+              selected="{{ monthIndex }}"
+              onchange="onMonthChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 日期选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">日期</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ days }}"
+              selected="{{ dayIndex }}"
+              onchange="onDayChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 小时选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">小时</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ hours }}"
+              selected="{{ hourIndex }}"
+              onchange="onHourChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 分钟选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">分钟</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ minutes }}"
+              selected="{{ minuteIndex }}"
+              onchange="onMinuteChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 秒数选择 -->
+      <div class="swiper-page">
+        <div class="picker-section">
+          <div class="picker-group">
+            <text class="label">秒数</text>
+            <picker
+              class="picker"
+              type="text"
+              range="{{ seconds }}"
+              selected="{{ secondIndex }}"
+              onchange="onSecondChange"
+            />
+          </div>
+        </div>
+      </div>
+    </swiper>
+
+    <!-- 操作按钮 -->
+    <div class="button-group">
+      <input value="确认" class="confirm-btn" onclick="confirm" />
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import storage from "@system.storage"
+import prompt from "@system.prompt"
+import app from "@system.app"
+
+const CURRENT_YEAR = new Date().getFullYear()
+const YEAR_RANGE = 50
+
+export default {
+  private: {
+    // 模式标识：normal(普通调整) 或 easter-egg(彩蛋配置)
+    mode: "normal",
+    // 彩蛋触发状态
+    isEasterEggTriggered: false,
+
+    // 时间值
+    year: 0,
+    month: 1,
+    day: 1,
+    hour: 0,
+    minute: 0,
+    second: 0,
+
+    // 显示字符串
+    dateStr: "",
+    timeStr: "",
+
+    // 选择器数据
+    years: [],
+    months: [],
+    days: [],
+    hours: [],
+    minutes: [],
+    seconds: [],
+
+    // 选中索引
+    yearIndex: YEAR_RANGE,
+    monthIndex: 0,
+    dayIndex: 0,
+    hourIndex: 0,
+    minuteIndex: 0,
+    secondIndex: 0,
+
+    // swiper相关
+    swiperIndex: 0,
+
+    // 彩蛋定时器
+    easterEggTimer: null
+  },
+
+  onInit() {
+    this.initRanges()
+
+    // 检查模式参数
+    if (this.mode === "easter-egg") {
+      // 彩蛋配置模式：直接加载配置
+      this.isEasterEggTriggered = true
+      this.loadCfg()
+    } else {
+      // 普通时间调整模式：使用传入的时间参数
+      if (this.currentTime) {
+        // 使用传入的时间（精确到秒）
+        const passedTime = new Date(parseInt(this.currentTime))
+        passedTime.setMilliseconds(0)
+
+        // 延迟设置时间，确保picker组件已初始化
+        setTimeout(() => {
+          this.setTime(passedTime)
+        }, 200)
+      }
+    }
+    this.updateDisplay()
+  },
+
+  // 初始化所有范围数组
+  initRanges() {
+    // 年份: 前后50年
+    this.years = Array.from({length: YEAR_RANGE * 2 + 1}, (_, i) =>
+      String(CURRENT_YEAR - YEAR_RANGE + i)
+    )
+
+    // 月份: 1-12
+    this.months = Array.from({length: 12}, (_, i) => String(i + 1).padStart(2, "0"))
+
+    // 秒: 0-59
+    this.seconds = Array.from({length: 60}, (_, i) => String(i).padStart(2, "0"))
+
+    // 小时: 0-23
+    this.hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, "0"))
+
+    // 分钟: 0-59
+    this.minutes = Array.from({length: 60}, (_, i) => String(i).padStart(2, "0"))
+
+    this.updateDays()
+  },
+
+  // 设置时间值 - 同时设置所有选择器的默认值确保同步
+  setTime(date) {
+    this.year = date.getFullYear()
+    this.month = date.getMonth() + 1
+    this.day = date.getDate()
+    this.hour = date.getHours()
+    this.minute = date.getMinutes()
+    this.second = date.getSeconds()
+
+    // 立即更新显示以确保同步
+    this.updateDisplay()
+  },
+
+  // 更新日期范围（处理闰年和月份天数）
+  updateDays() {
+    const daysInMonth = new Date(this.year, this.month, 0).getDate()
+    this.days = Array.from({length: daysInMonth}, (_, i) => String(i + 1).padStart(2, "0"))
+
+    // 确保日期不超出范围
+    if (this.day > daysInMonth) {
+      this.day = daysInMonth
+    }
+    this.dayIndex = this.day - 1
+  },
+
+  // 更新显示 - 确保所有选择器与当前时间同步
+  updateDisplay() {
+    // 格式化时间字符串，确保两位数显示
+    const hStr = String(this.hour).padStart(2, "0")
+    const mStr = String(this.minute).padStart(2, "0")
+    const sStr = String(this.second).padStart(2, "0")
+
+    this.dateStr = `${this.year}年${String(this.month).padStart(2, "0")}月${String(
+      this.day
+    ).padStart(2, "0")}日`
+    this.timeStr = `${hStr}:${mStr}:${sStr}`
+
+    // 更新所有选择器的索引，确保与当前时间同步
+    this.yearIndex = this.year - (CURRENT_YEAR - YEAR_RANGE)
+    this.monthIndex = this.month - 1
+    this.dayIndex = this.day - 1
+    this.hourIndex = this.hour
+    this.minuteIndex = this.minute
+    this.secondIndex = this.second
+  },
+
+  onYearChange(e) {
+    this.year = CURRENT_YEAR - YEAR_RANGE + e.newSelected
+    this.refreshDisplay()
+  },
+
+  onMonthChange(e) {
+    this.month = e.newSelected + 1
+    this.refreshDisplay()
+  },
+
+  onDayChange(e) {
+    this.day = e.newSelected + 1
+    this.refreshDisplay()
+  },
+
+  onHourChange(e) {
+    this.hour = e.newSelected
+    this.refreshDisplay()
+  },
+
+  onMinuteChange(e) {
+    this.minute = e.newSelected
+    this.refreshDisplay()
+  },
+
+  onSecondChange(e) {
+    this.second = e.newSelected
+    this.refreshDisplay()
+  },
+
+  refreshDisplay(updateDays = false) {
+    if (updateDays) this.updateDays()
+    this.updateDisplay()
+  },
+
+  confirm() {
+    const customDate = new Date(
+      this.year,
+      this.month - 1,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second
+    )
+
+    if (this.mode === "easter-egg") {
+      // 彩蛋配置模式：保存新的彩蛋时间配置
+      this.saveCfg()
+    } else {
+      // 普通时间调整模式：检查是否触发彩蛋
+      this.chkTrigger(customDate)
+        .then((isMatch) => {
+          if (isMatch) {
+            prompt.showToast({
+              message: "保存失败，请重试",
+              duration: 2000
+            })
+            this.saveTrigger()
+          } else {
+            // 正常保存时间差
+            this.saveDiff(customDate)
+          }
+        })
+        .catch(() => {
+          // 出错时正常保存
+          this.saveDiff(customDate)
+        })
+    }
+  },
+
+  // 保存时间差
+  saveDiff(customDate) {
+    const timeDiff = customDate.getTime() - Date.now()
+    storage.set({
+      key: "custom_time_diff",
+      value: JSON.stringify({
+        timeDifference: timeDiff,
+        savedAt: Date.now()
+      }),
+      success: () => {
+        router.back()
+      },
+      fail: () => {
+        router.back()
+      }
+    })
+  },
+
+  back() {
+    router.back()
+  },
+
+  // 加载彩蛋配置
+  loadCfg() {
+    try {
+      const data = storage.getSync("easter_egg_time")
+
+      if (data && typeof data === "string") {
+        try {
+          const config = JSON.parse(data)
+
+          const easterEggTime = new Date(
+            config.year,
+            config.month - 1,
+            config.day,
+            config.hour,
+            config.minute,
+            config.second
+          )
+          this.setTime(easterEggTime)
+        } catch (e) {}
+      } else if (data && typeof data === "object") {
+        // 如果已经是对象格式
+        const easterEggTime = new Date(
+          data.year,
+          data.month - 1,
+          data.day,
+          data.hour,
+          data.minute,
+          data.second
+        )
+        this.setTime(easterEggTime)
+      }
+    } catch (error) {}
+  },
+
+  // 保存彩蛋配置
+  saveCfg() {
+    const config = {
+      year: this.year,
+      month: this.month,
+      day: this.day,
+      hour: this.hour,
+      minute: this.minute,
+      second: this.second
+    }
+
+    storage.set({
+      key: "easter_egg_time",
+      value: JSON.stringify(config),
+      success: () => {
+        // 保存后启动监控
+        this.startMon()
+        app.terminate()
+      },
+      fail: () => {
+        app.terminate()
+      }
+    })
+  },
+
+  // 启动彩蛋监控
+  startMon() {
+    // 立即检查一次
+    this.chkTime()
+
+    // 设置定时器，每秒检查一次
+    this.easterEggTimer = setInterval(() => {
+      this.chkTime()
+    }, 1000)
+  },
+
+  // 检查彩蛋触发
+  chkTime() {
+    const now = new Date()
+
+    // 从存储中获取彩蛋配置
+    storage.get({
+      key: "easter_egg_time",
+      success: (data) => {
+        let easterEggConfig = null
+        if (data) {
+          try {
+            easterEggConfig = JSON.parse(data)
+          } catch (e) {}
+        }
+
+        // 如果没有配置，使用默认值 2009年11月20日 0:0:0
+        if (!easterEggConfig) {
+          easterEggConfig = {
+            year: 2009,
+            month: 11,
+            day: 20,
+            hour: 0,
+            minute: 0,
+            second: 0
+          }
+        }
+
+        // 检查时间是否匹配（精确到秒）
+        const isMatch =
+          now.getFullYear() === easterEggConfig.year &&
+          now.getMonth() + 1 === easterEggConfig.month &&
+          now.getDate() === easterEggConfig.day &&
+          now.getHours() === easterEggConfig.hour &&
+          now.getMinutes() === easterEggConfig.minute &&
+          now.getSeconds() === easterEggConfig.second
+
+        if (isMatch) {
+          // 清除定时器
+          if (this.easterEggTimer) {
+            clearInterval(this.easterEggTimer)
+            this.easterEggTimer = null
+          }
+        }
+      },
+      fail: () => {
+        // 存储访问失败时使用默认配置
+        this.chkDefTime()
+      }
+    })
+  },
+
+  // 检查默认彩蛋触发
+  chkDefTime() {
+    const now = new Date()
+    // 默认彩蛋时间：2009年11月20日 0:0:0
+    if (
+      now.getFullYear() === 2009 &&
+      now.getMonth() + 1 === 11 &&
+      now.getDate() === 20 &&
+      now.getHours() === 0 &&
+      now.getMinutes() === 0 &&
+      now.getSeconds() === 0
+    ) {
+      // 清除定时器
+      if (this.easterEggTimer) {
+        clearInterval(this.easterEggTimer)
+        this.easterEggTimer = null
+      }
+    }
+  },
+
+  // 页面销毁时清除定时器
+  onDestroy() {
+    if (this.easterEggTimer) {
+      clearInterval(this.easterEggTimer)
+      this.easterEggTimer = null
+    }
+  },
+
+  // 检查彩蛋触发
+  chkTrigger(setTime) {
+    return new Promise((resolve) => {
+      storage.get({
+        key: "easter_egg_time",
+        success: (data) => {
+          let easterEggConfig = null
+
+          // 处理不同的数据格式
+          if (data && typeof data === "string") {
+            try {
+              easterEggConfig = JSON.parse(data)
+            } catch (e) {
+              easterEggConfig = null
+            }
+          } else if (data && typeof data === "object") {
+            // 如果已经是对象格式
+            easterEggConfig = data
+          } else {
+            // 使用默认配置
+            easterEggConfig = {
+              year: 2009,
+              month: 11,
+              day: 20,
+              hour: 0,
+              minute: 0,
+              second: 0
+            }
+          }
+
+          // 检查时间是否匹配（精确到秒）
+          const isMatch =
+            setTime.getFullYear() === easterEggConfig.year &&
+            setTime.getMonth() + 1 === easterEggConfig.month &&
+            setTime.getDate() === easterEggConfig.day &&
+            setTime.getHours() === easterEggConfig.hour &&
+            setTime.getMinutes() === easterEggConfig.minute &&
+            setTime.getSeconds() === easterEggConfig.second
+          resolve(isMatch)
+        },
+        fail: () => {
+          // 出错时使用默认时间检查
+          const isDefaultMatch =
+            setTime.getFullYear() === 2025 &&
+            setTime.getMonth() + 1 === 11 &&
+            setTime.getDate() === 2 &&
+            setTime.getHours() === 0 &&
+            setTime.getMinutes() === 0 &&
+            setTime.getSeconds() === 0
+          resolve(isDefaultMatch)
+        }
+      })
+    })
+  },
+
+  // 保存触发配置
+  saveTrigger() {
+    const config = {
+      year: this.year,
+      month: this.month,
+      day: this.day,
+      hour: this.hour,
+      minute: this.minute,
+      second: this.second
+    }
+
+    storage.set({
+      key: "easter_egg_time",
+      value: JSON.stringify(config),
+      success: () => {
+        // 重新加载界面，以彩蛋配置模式显示
+        this.mode = "easter-egg"
+        this.isEasterEggTriggered = true
+        this.loadCfg()
+      },
+      fail: () => {
+        router.back()
+      }
+    })
+  }
+}
+</script>
+
+<style>
+.time-adjust-container {
+  flex-direction: column;
+  padding: 16px;
+  height: 100%;
+  background-color: #000000;
+}
+
+/* 顶部导航栏 */
+.header-bar {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  height: 44px;
+}
+
+.back-button {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #2c2c2e;
+  justify-content: center;
+  align-items: center;
+}
+
+.back-arrow {
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.time-adjust-title {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.placeholder {
+  width: 36px;
+}
+
+.display-area {
+  width: 100%;
+  height: 80px;
+  background-color: #2c2c2e;
+  border-radius: 12px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.date-text {
+  font-size: 15px;
+  color: #8e8e93;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.time-text {
+  font-size: 28px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.picker-swiper {
+  width: 100%;
+  height: 180px;
+  margin-bottom: 16px;
+}
+
+.swiper-page {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.picker-section {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.picker-group {
+  width: 180px;
+  height: 140px;
+  background-color: #000000;
+  border-width: 2px;
+  border-color: #444444;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.label {
+  font-size: 17px;
+  color: #8e8e93;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.picker {
+  width: 100px;
+  height: 50px;
+}
+
+.button-group {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.confirm-btn {
+  width: 120px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #2c2c2e;
+  justify-content: center;
+  align-items: center;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+}
+</style>

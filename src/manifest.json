@@ -1,0 +1,60 @@
+{
+  "package": "com.dtyg123.wei.t",
+  "name": "伪装模式",
+  "versionName": "2.1.1",
+  "versionCode": 1,
+  "minPlatformVersion": 1000,
+  "icon": "/common/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.app"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    { "name": "system.brightness"
+  }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": "device-width"
+  },
+  "router": {
+    "entry": "pages/clock",
+    "pages": {
+      "pages/clock": {
+        "component": "clock"
+      },
+      "pages/info-weather": {
+        "component": "info-weather"
+      },
+      "pages/settings": {
+        "component": "settings"
+      },
+        "pages/time-adjust": {
+          "component": "time-adjust"
+      },
+        "pages/about": {
+          "component": "about"
+        },
+        "pages/flashlight": {
+          "component": "flashlight"
+        },
+        "pages/calendar": {
+          "component": "calendar"
+        }
+      }
+    }
+  }

@@ -1,0 +1,337 @@
+<template>
+  <div class="container">
+    <swiper
+      class="swiper-container"
+      index="{{ currentIndex }}"
+      enableswipe="true"
+      indicator="false"
+    >
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goCalendar">
+            <image class="icon" src="/common/calendar.png"></image>
+            <text class="icon-label">日历</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <text class="title">时钟</text>
+          <text class="date">{{ date }}</text>
+          <text class="time">{{ time }}</text>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goWeather">
+            <image class="icon" src="/common/weather.png"></image>
+            <text class="icon-label">天气</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goWeather">
+            <image class="icon" src="/common/message.png"></image>
+            <text class="icon-label">消息</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goWeather">
+            <image class="icon" src="/common/phone.png"></image>
+            <text class="icon-label">电话</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goWeather">
+            <image class="icon" src="/common/music.png"></image>
+            <text class="icon-label">音乐</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goSettings">
+            <image class="icon" src="/common/settings.png"></image>
+            <text class="icon-label">设置</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="swiper-item">
+        <div class="page-content">
+          <div class="icon-item" onclick="goFlashlight">
+            <image class="icon" src="/common/flashlight.png"></image>
+            <text class="icon-label">手电筒</text>
+          </div>
+        </div>
+      </div>
+    </swiper>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import storage from "@system.storage"
+
+export default {
+  private: {
+    time: "",
+    date: "",
+    useCustom: false,
+    timeDifference: 0, // 时间差（毫秒）
+    savedAt: 0 // 保存时的时间戳
+  },
+
+  onInit() {
+    this.forceInitTime()
+    this.loadStoredTime(() => {
+      this.timer = setInterval(() => this.updateDisplay(), 1000)
+    })
+  },
+
+  forceInitTime() {
+    const now = new Date()
+    this.time = this.formatTime(now)
+    this.date = this.formatDate(now)
+    this.useCustom = false
+  },
+
+  onShow() {
+    this.loadStoredTime()
+  },
+
+  onDestroy() {
+    if (this.timer) clearInterval(this.timer)
+  },
+
+  goCalendar() {
+    // 获取当前显示的时间并传递给日历界面
+    let currentTime
+    const now = new Date()
+    const baseTime = new Date(this.savedAt)
+    const elapsedSinceSave = now.getTime() - baseTime.getTime()
+    currentTime = new Date(baseTime.getTime() + this.timeDifference + elapsedSinceSave)
+    currentTime.setMilliseconds(0)
+
+    // 传递实时的日期信息
+    router.push({
+      uri: "pages/calendar",
+      params: {
+        year: currentTime.getFullYear(),
+        month: currentTime.getMonth() + 1,
+        day: currentTime.getDate()
+      }
+    })
+  },
+
+  loadStoredTime(callback) {
+    storage.get({
+      key: "custom_time_diff",
+      success: (data) => {
+        this.parseTimeData(data)
+        this.updateDisplay()
+        if (callback) callback()
+      },
+      fail: () => {
+        this.useCustom = false
+        this.updateDisplay()
+        if (callback) callback()
+      }
+    })
+  },
+
+  parseTimeData(data) {
+    if (data && typeof data === "string") {
+      try {
+        const parsedData = JSON.parse(data)
+        if (
+          parsedData &&
+          typeof parsedData === "object" &&
+          parsedData.hasOwnProperty("timeDifference") &&
+          parsedData.hasOwnProperty("savedAt")
+        ) {
+          this.useCustom = true
+          this.timeDifference = parseInt(parsedData.timeDifference)
+          this.savedAt = parseInt(parsedData.savedAt)
+          return
+        }
+      } catch (e) {
+        // 解析失败，使用系统时间
+      }
+    }
+    this.useCustom = false
+  },
+
+  updateDisplay() {
+    if (this.useCustom) {
+      this.updateCustomTime()
+    } else {
+      this.updateSystemTime()
+    }
+  },
+
+  updateTime(isCustom = false, customTime = null) {
+    const targetTime = isCustom && customTime ? customTime : new Date()
+    if (!targetTime || isNaN(targetTime.getTime())) {
+      targetTime = new Date()
+    }
+    this.time = this.formatTime(targetTime)
+    this.date = this.formatDate(targetTime)
+  },
+
+  updateSystemTime() {
+    this.updateTime(false)
+  },
+
+  updateCustomTime() {
+    if (this.useCustom && this.timeDifference !== 0 && this.savedAt > 0) {
+      const currentTime = new Date()
+      const baseTime = new Date(this.savedAt)
+      const elapsedSinceSave = currentTime.getTime() - baseTime.getTime()
+      const currentCustomTime = new Date(
+        baseTime.getTime() + this.timeDifference + elapsedSinceSave
+      )
+      this.updateTime(true, currentCustomTime)
+    }
+  },
+
+  formatTime(date) {
+    return `${date.getHours().toString().padStart(2, "0")}:${date
+      .getMinutes()
+      .toString()
+      .padStart(2, "0")}:${date.getSeconds().toString().padStart(2, "0")}`
+  },
+
+  formatDate(date) {
+    return `${date.getFullYear()}年${(date.getMonth() + 1).toString().padStart(2, "0")}月${date
+      .getDate()
+      .toString()
+      .padStart(2, "0")}日`
+  },
+
+  goWeather() {
+    router.push({uri: "pages/info-weather"})
+  },
+
+  goSettings() {
+    // 获取当前显示的时间并传递给设置界面
+    let currentTime
+    if (this.useCustom && this.timeDifference !== 0 && this.savedAt > 0) {
+      // 如果使用自定义时间，计算当前的自定义时间（使用更精确的计算）
+      const now = new Date()
+      const baseTime = new Date(this.savedAt)
+      const elapsedSinceSave = now.getTime() - baseTime.getTime()
+      currentTime = new Date(baseTime.getTime() + this.timeDifference + elapsedSinceSave)
+
+      // 确保时间精确到秒，避免毫秒级差异
+      currentTime.setMilliseconds(0)
+    } else {
+      // 使用系统时间（精确到秒）
+      currentTime = new Date()
+      currentTime.setMilliseconds(0)
+    }
+
+    router.push({
+      uri: "pages/settings",
+      params: {
+        currentTime: currentTime.getTime() // 传递时间戳
+      }
+    })
+  },
+
+  goFlashlight() {
+    router.push({
+      uri: "pages/flashlight"
+    })
+  }
+}
+</script>
+
+<style>
+.container {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+}
+
+.swiper-container {
+  width: 100%;
+  height: 85%;
+}
+
+.swiper-item {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-content {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 0 0 0;
+}
+
+.title {
+  font-size: 28px;
+  color: #ffffff;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+
+.date {
+  font-size: 24px;
+  color: #cccccc;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.time {
+  font-size: 56px;
+  color: #ffffff;
+  font-weight: bold;
+  letter-spacing: 3px;
+  margin-bottom: 15px;
+}
+
+.icon-item {
+  width: 140px;
+  height: 140px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 15px;
+  background: linear-gradient(145deg, #2a2a2a, #3a3a3a);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.icon {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 8px;
+  object-fit: contain;
+}
+
+.icon-label {
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: 500;
+  text-align: center;
+}
+</style>

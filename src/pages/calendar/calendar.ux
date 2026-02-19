@@ -1,0 +1,171 @@
+<template>
+  <div class="calendar-container">
+    <!-- 顶部导航 -->
+    <div class="header-bar">
+      <div class="nav-btn" onclick="goBack">
+        <text class="nav-icon">←</text>
+      </div>
+      <text class="title">日历</text>
+      <div class="nav-btn" style="opacity: 0"><text class="nav-icon">←</text></div>
+    </div>
+
+    <!-- 月份切换 -->
+    <div class="month-nav">
+      <div class="nav-btn" onclick="changeMonth(-1)">
+        <text class="nav-icon">‹</text>
+      </div>
+      <text class="month-text">{{ year }}年{{ month }}月</text>
+      <div class="nav-btn" onclick="changeMonth(1)">
+        <text class="nav-icon">›</text>
+      </div>
+    </div>
+
+    <!-- 星期标题 -->
+    <div class="week-header">
+      <text class="week-day" for="{{ ['日', '一', '二', '三', '四', '五', '六'] }}">
+        {{ $item }}
+      </text>
+    </div>
+
+    <!-- 日历网格 -->
+    <div class="calendar-grid">
+      <div class="calendar-row" for="{{ calendarRows }}">
+        <div class="calendar-cell {{ $item.ismonth ? '' : 'other-month' }}" for="{{ $item }}">
+          <text class="cell-text">{{ $item.day }}</text>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+
+export default {
+  private: {
+    year: 2025,
+    month: 1,
+    calendarRows: []
+  },
+
+  onInit() {
+    this.generateCalendar()
+  },
+
+  generateCalendar() {
+    // 获取当月第一天和日历起始日（周日开始）
+    const firstDay = new Date(this.year, this.month - 1, 1)
+    const startDate = new Date(firstDay)
+    startDate.setDate(1 - firstDay.getDay())
+
+    this.calendarRows = []
+
+    for (let row = 0; row < 6; row++) {
+      this.calendarRows.push(
+        Array.from({length: 7}, (_, col) => {
+          const date = new Date(startDate)
+          date.setDate(startDate.getDate() + row * 7 + col)
+          return {
+            year: date.getFullYear(),
+            month: date.getMonth() + 1,
+            day: date.getDate(),
+            ismonth: date.getMonth() === this.month - 1
+          }
+        })
+      )
+    }
+  },
+
+  changeMonth(delta) {
+    this.month += delta
+    if (this.month > 12) {
+      this.month = 1
+      this.year++
+    } else if (this.month < 1) {
+      this.month = 12
+      this.year--
+    }
+    this.generateCalendar()
+  },
+
+  goBack() {
+    router.back()
+  }
+}
+</script>
+
+<style>
+.calendar-container {
+  flex-direction: column;
+  padding: 16px;
+  height: 100%;
+  background-color: #000000;
+}
+
+.header-bar,
+.month-nav {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  height: 44px;
+  margin-bottom: 20px;
+}
+
+.nav-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #2c2c2e;
+  justify-content: center;
+  align-items: center;
+}
+
+.nav-icon {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.title,
+.month-text {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.week-header,
+.calendar-row {
+  flex-direction: row;
+  justify-content: space-around;
+  margin-bottom: 8px;
+}
+
+.week-day,
+.calendar-cell {
+  width: 14%;
+  height: 40px;
+  justify-content: center;
+  align-items: center;
+}
+
+.week-day {
+  font-size: 15px;
+  color: #8e8e93;
+  font-weight: 600;
+}
+
+.calendar-grid {
+  flex: 1;
+  flex-direction: column;
+}
+
+.cell-text {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.other-month {
+  opacity: 0.3;
+}
+</style>

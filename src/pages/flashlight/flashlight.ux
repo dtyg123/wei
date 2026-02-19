@@ -1,0 +1,43 @@
+<template>
+  <div class="container"></div>
+</template>
+
+<script>
+import router from "@system.router"
+import brightness from "@system.brightness"
+export default {
+  private: {
+    a: 0
+  },
+
+  onInit() {
+    brightness.setKeepScreenOn({keepScreenOn: true})
+    brightness.getValue({
+      success: function (data) {
+        this.a = data.value
+      }
+    })
+    brightness.setValue({
+      value: 255
+    })
+  },
+
+  turnOff() {
+    brightness.setKeepScreenOn({keepScreenOn: false})
+    brightness.setValue({
+      value: this.a
+    })
+    router.back()
+  }
+}
+</script>
+
+<style>
+.container {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

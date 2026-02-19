@@ -1,0 +1,156 @@
+<template>
+  <div class="settings-container" show="{{ isShow }}">
+    <!-- 顶部导航栏 -->
+    <div class="header-bar">
+      <div class="back-button" onclick="goBack">
+        <text class="back-arrow">←</text>
+      </div>
+      <text class="settings-title">手表设置</text>
+      <div class="placeholder"></div>
+    </div>
+
+    <!-- 设置项列表 -->
+    <div class="settings-list">
+      <div class="setting-item" onclick="adjustTime">
+        <text class="setting-label">调整时间</text>
+        <text class="arrow">&gt;</text>
+      </div>
+
+      <div class="setting-item" onclick="goToAbout">
+        <text class="setting-label">关于手表</text>
+        <text class="arrow">&gt;</text>
+      </div>
+
+      <div class="setting-item" onclick="restart">
+        <text class="setting-label">重启手环</text>
+        <text class="arrow">&gt;</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import vibrator from "@system.vibrator"
+
+export default {
+  private: {
+    currentTime: null,
+    isShow: true
+  },
+
+  adjustTime() {
+    router.replace({
+      uri: "/pages/time-adjust",
+      params: {
+        currentTime: this.currentTime
+      }
+    })
+  },
+
+  goToAbout() {
+    router.push({
+      uri: "/pages/about"
+    })
+  },
+
+  goBack() {
+    router.back()
+  },
+
+  onBackPress() {
+    return !this.isShow
+  },
+
+  restart() {
+    vibrator.vibrate({
+      type: "long"
+    })
+    this.isShow = false
+    setTimeout(() => {
+      vibrator.vibrate({
+        type: "short"
+      })
+      router.clear()
+      router.replace({
+        uri: "/pages/clock"
+      })
+    }, 3000)
+  },
+  shutdown() {
+    vibrator.vibrate({
+      type: "long"
+    })
+    this.isShow = false
+  }
+}
+</script>
+
+<style>
+.settings-container {
+  flex-direction: column;
+  padding: 16px;
+  height: 100%;
+  background-color: #000000;
+}
+
+/* 顶部导航栏 */
+.header-bar {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  height: 44px;
+}
+
+.back-button {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #2c2c2e;
+  justify-content: center;
+  align-items: center;
+}
+
+.back-arrow {
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.settings-title {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.placeholder {
+  width: 36px;
+}
+
+.settings-list {
+  flex-direction: column;
+  margin: 25px 20px;
+  border-radius: 10px;
+}
+
+.setting-item {
+  height: 44px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.setting-label {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.arrow {
+  font-size: 18px;
+  color: #8e8e93;
+  font-weight: bold;
+}
+</style>

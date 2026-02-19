@@ -1,0 +1,16 @@
+{
+  "calendar": {
+    "title": "日历",
+    "sun": "日",
+    "mon": "一",
+    "tue": "二",
+    "wed": "三",
+    "thu": "四",
+    "fri": "五",
+    "sat": "六",
+    "today": "今天",
+    "add_event": "添加事件",
+    "select_date_first": "请先选择日期",
+    "event_feature_coming_soon": "事件功能即将推出"
+  }
+}
